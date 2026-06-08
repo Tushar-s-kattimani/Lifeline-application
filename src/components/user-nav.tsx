@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Settings, User as UserIcon } from "lucide-react";
+import { LogOut, Settings, User as UserIcon, Info } from "lucide-react";
 import { useAuth, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -83,6 +83,10 @@ export function UserNav() {
           <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
             <Settings className="mr-2 h-4 w-4" />
             <span>App Settings</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.push("/about")} className="cursor-pointer text-primary focus:text-primary focus:bg-primary/10">
+            <Info className="mr-2 h-4 w-4" />
+            <span>About LifeLine</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

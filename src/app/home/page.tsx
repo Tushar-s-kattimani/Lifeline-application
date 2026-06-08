@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from '@/components/ui/button';
-import { Loader2, MapPin, Building2, Phone, AlertTriangle, CheckCircle, Navigation, XCircle, Quote } from 'lucide-react';
+import { Loader2, MapPin, Building2, Phone, AlertTriangle, CheckCircle, Navigation, XCircle, Quote, Users } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -86,10 +86,12 @@ export default function HomePage() {
     if (!mounted) return [];
     
     const donors = (rawDonors || [])
-      .filter(d => !user || d.id !== user.uid)
+      .filter(d => (!user || d.id !== user.uid) && d.address)
       .map(d => ({ ...d, type: 'donor' as const, distance: userLocation ? getDistance(userLocation.lat, userLocation.lng, d.latitude || 0, d.longitude || 0) : null }));
 
-    const banks = (rawBanks || []).map(b => ({ ...b, type: 'bank' as const, distance: userLocation ? getDistance(userLocation.lat, userLocation.lng, b.latitude || 0, b.longitude || 0) : null }));
+    const banks = (rawBanks || [])
+      .filter(b => b.address)
+      .map(b => ({ ...b, type: 'bank' as const, distance: userLocation ? getDistance(userLocation.lat, userLocation.lng, b.latitude || 0, b.longitude || 0) : null }));
 
     // PRIORITY SORTING: Banks first, then sorted by distance
     return [...donors, ...banks]
@@ -170,15 +172,18 @@ export default function HomePage() {
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
             <div>
-              <h1 className="font-headline text-4xl font-black tracking-tight text-primary">Community Heroes</h1>
-              <p className="text-muted-foreground text-lg">Finding lifesavers within reach.</p>
+              <h1 className="font-headline text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-500 flex items-center gap-3 animate-in fade-in slide-in-from-left-4 duration-700">
+                <Users className="h-10 w-10 text-primary animate-pulse" />
+                Community Heroes
+              </h1>
+              <p className="text-muted-foreground text-xl mt-2 font-medium animate-in fade-in slide-in-from-left-4 duration-700 delay-150">Finding lifesavers within reach.</p>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              <div className="space-y-1.5 flex-1 md:w-48">
-                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Search Radius</span>
+              <div className="space-y-1.5 flex-1 md:w-48 group">
+                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1 group-hover:text-primary transition-colors">Search Radius</span>
                 <Select onValueChange={(v) => setSelectedDistance(parseInt(v))} defaultValue="0">
-                  <SelectTrigger className="h-11 font-bold border-2"><SelectValue placeholder="Distance" /></SelectTrigger>
+                  <SelectTrigger className="h-12 font-bold border-2 transition-all hover:border-primary/50 hover:shadow-sm focus:ring-primary"><SelectValue placeholder="Distance" /></SelectTrigger>
                   <SelectContent>
                     {distances.map(d => (
                       <SelectItem key={d.value} value={d.value.toString()}>{d.label}</SelectItem>
@@ -187,10 +192,10 @@ export default function HomePage() {
                 </Select>
               </div>
 
-              <div className="space-y-1.5 flex-1 md:w-48">
-                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Filter Group</span>
+              <div className="space-y-1.5 flex-1 md:w-48 group">
+                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1 group-hover:text-primary transition-colors">Filter Group</span>
                 <Select onValueChange={(v) => setSelectedBloodGroup(v === 'All' ? null : v)} defaultValue="All">
-                  <SelectTrigger className="h-11 font-bold border-2"><SelectValue placeholder="Blood Group" /></SelectTrigger>
+                  <SelectTrigger className="h-12 font-bold border-2 transition-all hover:border-primary/50 hover:shadow-sm focus:ring-primary"><SelectValue placeholder="Blood Group" /></SelectTrigger>
                   <SelectContent>
                     {bloodGroups.map(group => (
                       <SelectItem key={group} value={group}>
@@ -215,18 +220,20 @@ export default function HomePage() {
                 <Card 
                   key={item.id} 
                   className={cn(
-                    "group transition-all shadow-md border-primary/10 overflow-hidden",
-                    isBank ? "bg-blue-50/50 border-blue-200 hover:border-blue-400" : "hover:border-primary"
+                    "group transition-all duration-500 shadow-md border-2 overflow-hidden hover:scale-[1.03] hover:-translate-y-2 hover:shadow-xl",
+                    isBank 
+                      ? "bg-gradient-to-br from-blue-50 to-white border-blue-100 hover:border-blue-400 hover:shadow-blue-200" 
+                      : "bg-gradient-to-br from-primary/5 to-white border-primary/10 hover:border-primary/50 hover:shadow-primary/20"
                   )}
                 >
-                  <CardHeader className={cn("pb-3", isBank ? "bg-blue-100/50" : "bg-muted/20")}>
+                  <CardHeader className={cn("pb-3 transition-colors duration-500", isBank ? "bg-blue-100/50 group-hover:bg-blue-200/50" : "bg-muted/30 group-hover:bg-primary/10")}>
                     <div className="flex justify-between items-start">
-                      <Badge variant={isBank ? 'secondary' : 'destructive'} className={cn("font-black", isBank && "bg-blue-500 text-white hover:bg-blue-600")}>
+                      <Badge variant={isBank ? 'secondary' : 'destructive'} className={cn("font-black shadow-sm", isBank && "bg-blue-500 text-white hover:bg-blue-600")}>
                         {isBank ? 'BLOOD BANK' : item.bloodGroup}
                       </Badge>
                       {item.distance !== null && (
                         <div className={cn(
-                          "flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-full",
+                          "flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-full shadow-sm",
                           isBank ? "text-blue-700 bg-blue-200/50" : "text-accent-foreground bg-accent/10"
                         )}>
                           <Navigation className="h-3 w-3" />
@@ -234,18 +241,18 @@ export default function HomePage() {
                         </div>
                       )}
                     </div>
-                    <CardTitle className="mt-3 text-xl font-black line-clamp-1 group-hover:text-primary transition-colors">
+                    <CardTitle className="mt-3 text-2xl font-black line-clamp-1 group-hover:text-primary transition-all duration-300 group-hover:translate-x-1">
                       {item.name}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-4 space-y-4">
                     <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground line-clamp-2 min-h-[2.5rem] flex items-start gap-2">
-                        <MapPin className={cn("h-4 w-4 shrink-0", isBank ? "text-blue-500" : "text-primary")} />
-                        {item.address || "Location not provided"}
+                      <p className="text-sm text-muted-foreground line-clamp-2 min-h-[2.5rem] flex items-start gap-2 group-hover:text-foreground transition-colors">
+                        <MapPin className={cn("h-4 w-4 shrink-0 transition-transform group-hover:scale-110 group-hover:-translate-y-0.5", isBank ? "text-blue-500" : "text-primary")} />
+                        {item.address}
                       </p>
                     </div>
-                    <Button className={cn("w-full font-black h-11 text-lg shadow-sm", isBank && "bg-blue-600 hover:bg-blue-700")} asChild>
+                    <Button className={cn("w-full font-black h-12 text-lg shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-1", isBank ? "bg-blue-600 hover:bg-blue-700 hover:shadow-blue-400" : "hover:bg-primary/90 hover:shadow-primary/40")} asChild>
                       <a href={`tel:${item.contactPhoneNumber || item.phoneNumber}`}>CONTACT</a>
                     </Button>
                   </CardContent>

@@ -34,12 +34,6 @@ function OnboardingContent() {
   const [location, setLocation] = useState<{ lat: number; lng: number; name: string } | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   
-  // OTP States
-  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-  const [showOtpInput, setShowOtpInput] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [generatedOtp, setGeneratedOtp] = useState("");
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
 
   const userRef = useMemoFirebase(() => (db && user ? doc(db, "users", user.uid) : null), [db, user]);
@@ -79,71 +73,12 @@ function OnboardingContent() {
       }
       if (profile.phoneNumber) {
         setPhoneNumber(profile.phoneNumber);
-        setIsPhoneVerified(profile.isPhoneVerified || false);
       }
       setIsInitialized(true);
     }
   }, [profile, isInitialized]);
 
-  const handleSendOtp = async (method: 'sms' | 'whatsapp' = 'sms') => {
-    if (!user || !db) return;
-    if (phoneNumber.length !== 10) {
-      toast({ variant: "destructive", title: "Invalid Phone", description: "Enter 10 digits first." });
-      return;
-    }
-    
-    setIsSendingOtp(true);
-    // Generate a 4-digit password for the link and a 6-digit OTP for the app
-    const accessPassword = Math.floor(1000 + Math.random() * 9000).toString();
-    const verificationOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(verificationOtp); 
-    
-    try {
-      // Save both to Firestore
-      await setDocumentNonBlocking(doc(db, "users", user.uid), {
-        tempAccessPassword: accessPassword,
-        tempVerificationOtp: verificationOtp,
-        phoneNumber: phoneNumber,
-        isPhoneVerified: false
-      }, { merge: true });
 
-      // Create the secure verification link
-      const baseUrl = window.location.origin.replace('localhost', '10.41.186.215').replace('127.0.0.1', '10.41.186.215');
-      const verifyLink = `${baseUrl}/verify-phone?uid=${user.uid}`;
-      const message = `LifeLine Secure Verification:\n\nLink: ${verifyLink}\n\nAccess Password: ${accessPassword}`;
-      
-      const fullNumber = phoneNumber.startsWith('+') ? phoneNumber : `+91${phoneNumber}`;
-
-      if (method === 'whatsapp') {
-        window.open(`https://wa.me/${fullNumber.replace('+', '')}?text=${encodeURIComponent(message)}`, '_blank');
-      } else {
-        const smsUrl = /iPad|iPhone|iPod/.test(navigator.userAgent) 
-          ? `sms:${fullNumber}&body=${encodeURIComponent(message)}`
-          : `sms:${fullNumber}?body=${encodeURIComponent(message)}`;
-        window.open(smsUrl, '_blank');
-      }
-      
-      setIsSendingOtp(false);
-      toast({
-        title: "Security Link Sent",
-        description: "Please check your messages for the link and password.",
-      });
-    } catch (e) {
-      setIsSendingOtp(false);
-      toast({ variant: "destructive", title: "Error", description: "Failed to initialize secure verification." });
-    }
-  };
-
-
-  const handleVerifyOtp = () => {
-    if (otpCode === generatedOtp) {
-      setIsPhoneVerified(true);
-      setShowOtpInput(false);
-      toast({ title: "Verified!", description: "Your phone number has been verified successfully." });
-    } else {
-      toast({ variant: "destructive", title: "Invalid OTP", description: "The code you entered is incorrect." });
-    }
-  };
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -222,21 +157,27 @@ function OnboardingContent() {
       return;
     }
 
-    if (!isPhoneVerified) {
-      toast({ variant: "destructive", title: "Verification Required", description: "Please verify your phone number via OTP first." });
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+    const name = (formData.get("name") as string).trim();
+
+    if (!/^[A-Za-z\s]+$/.test(name)) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Name",
+        description: "Name must contain only alphabetic characters (no numbers or symbols)."
+      });
+      setIsSubmitting(false);
       return;
     }
 
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name") as string;
     const phoneInput = phoneNumber.replace(/\D/g, '');
 
-    if (phoneInput.length !== 10) {
+    if (!/^[6-9]\d{9}$/.test(phoneInput)) {
       toast({
         variant: "destructive",
         title: "Invalid Phone Number",
-        description: "Please enter exactly 10 digits."
+        description: "Please enter a valid 10-digit Indian phone number starting with 6, 7, 8, or 9."
       });
       setIsSubmitting(false);
       return;
@@ -254,7 +195,6 @@ function OnboardingContent() {
           address: location.name,
           latitude: location.lat,
           longitude: location.lng,
-          isPhoneVerified: true,
           updatedAt: serverTimestamp(),
           createdAt: serverTimestamp()
         }, { merge: true });
@@ -270,7 +210,6 @@ function OnboardingContent() {
           address: location.name,
           latitude: location.lat,
           longitude: location.lng,
-          isPhoneVerified: true,
           updatedAt: serverTimestamp(),
           createdAt: profile?.createdAt || serverTimestamp()
         }, { merge: true });
@@ -284,7 +223,6 @@ function OnboardingContent() {
           address: location.name,
           bloodGroup: formData.get("bloodGroup") as string,
           isAvailableForDonation: formData.get("availability") === "on",
-          isPhoneVerified: true,
           latitude: location.lat,
           longitude: location.lng,
           updatedAt: serverTimestamp(),
@@ -400,65 +338,13 @@ function OnboardingContent() {
                     onChange={(e) => {
                       const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                       setPhoneNumber(val);
-                      if (val !== profile?.phoneNumber) setIsPhoneVerified(false);
                     }}
                     placeholder="9876543210" 
                     required 
-                    disabled={isPhoneVerified}
-                    className="h-20 text-4xl tracking-[0.2em] font-black text-center border-2 border-primary/20 focus:border-primary transition-all rounded-3xl"
+                    className="h-16 text-3xl tracking-[0.2em] font-black text-center border-2 border-primary/20 focus:border-primary transition-all rounded-2xl"
                   />
-                  {!isPhoneVerified ? (
-                    <div className="grid grid-cols-2 gap-3">
-                      <Button 
-                        type="button" 
-                        onClick={() => handleSendOtp('sms')} 
-                        disabled={isSendingOtp || phoneNumber.length !== 10}
-                        className="h-14 font-black text-lg shadow-lg rounded-2xl"
-                      >
-                        {isSendingOtp ? <Loader2 className="h-6 w-6 animate-spin" /> : "Verify SMS"}
-                      </Button>
-                      <Button 
-                        type="button" 
-                        variant="secondary"
-                        onClick={() => handleSendOtp('whatsapp')} 
-                        disabled={isSendingOtp || phoneNumber.length !== 10}
-                        className="h-14 font-black text-lg shadow-lg bg-green-500 hover:bg-green-600 text-white border-none rounded-2xl"
-                      >
-                        WhatsApp
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="h-14 flex items-center justify-center gap-2 bg-green-50 text-green-600 rounded-2xl border-2 border-green-200 font-black uppercase text-xs tracking-[0.2em]">
-                      <CheckCircle2 className="h-6 w-6" /> Phone Number Verified
-                    </div>
-                  )}
                 </div>
               </div>
-              
-              {!isPhoneVerified && phoneNumber.length === 10 && (
-                <div className="col-span-2 p-4 bg-primary/5 border border-primary/20 rounded-2xl space-y-4 animate-in slide-in-from-top-2">
-                  <div className="space-y-2">
-                    <Label className="font-black uppercase tracking-widest text-[10px] text-primary">Enter 6-Digit OTP Manually</Label>
-                    <div className="flex gap-2">
-                      <Input 
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="· · · · · ·"
-                        className="h-12 text-center text-2xl tracking-[0.5em] font-black flex-1"
-                      />
-                      <Button type="button" onClick={handleVerifyOtp} className="h-12 font-black px-6">Confirm</Button>
-                    </div>
-                  </div>
-                  
-                  <div className="pt-2 border-t border-primary/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 bg-primary rounded-full animate-ping" />
-                      <p className="text-[10px] font-bold text-primary">Or use the link sent to your phone</p>
-                    </div>
-                    <button type="button" onClick={() => handleSendOtp('sms')} className="text-[10px] font-bold text-muted-foreground hover:text-primary underline">Resend Code</button>
-                  </div>
-                </div>
-              )}
 
               {selectedRole === 'user' && (
                 <div className="space-y-2">

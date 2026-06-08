@@ -153,14 +153,6 @@ export function RequestForm() {
     e.preventDefault();
     if (!db || !user) return;
     
-    if (!userProfile?.isPhoneVerified) {
-      toast({ 
-        variant: "destructive", 
-        title: "Verification Required", 
-        description: "You must verify your phone number before making a blood request." 
-      });
-      return;
-    }
 
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
@@ -350,30 +342,7 @@ export function RequestForm() {
     );
   }
 
-  if (!userProfile?.isPhoneVerified) {
-    return (
-      <div className="space-y-6">
-        <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 p-6 rounded-2xl">
-          <AlertCircle className="h-6 w-6" />
-          <AlertTitle className="text-lg font-black uppercase tracking-tight ml-2">Verification Required</AlertTitle>
-          <AlertDescription className="text-sm font-bold mt-2 ml-2">
-            For emergency security, you must verify your phone number before broadcasting blood requests.
-          </AlertDescription>
-        </Alert>
-        
-        <div className="p-8 border-2 border-dashed border-primary/20 rounded-3xl text-center space-y-4 bg-muted/5">
-          <Phone className="h-12 w-12 mx-auto text-primary/40 animate-pulse" />
-          <div className="space-y-1">
-            <p className="text-lg font-black">Phone Not Verified</p>
-            <p className="text-xs text-muted-foreground font-bold">Please complete your profile verification in settings.</p>
-          </div>
-          <Button className="w-full h-12 font-black shadow-lg" onClick={() => router.push('/onboarding')}>
-            Verify My Phone Now
-          </Button>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

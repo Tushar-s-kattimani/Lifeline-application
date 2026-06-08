@@ -114,4 +114,32 @@
       animation-timing-function: ease-out;
     }
   }
+
+  .interactive-3d-logo {
+    animation: heartbeat-3d 1.5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+    transform-style: preserve-3d;
+    cursor: pointer;
+    filter: drop-shadow(0 4px 6px rgba(220, 38, 38, 0.4));
+    transition: filter 0.3s ease;
+  }
+  
+  .interactive-3d-logo:hover {
+    animation: heartbeat-3d-hover 1s ease-in-out infinite;
+    filter: drop-shadow(0 15px 15px rgba(220, 38, 38, 0.6));
+  }
+  
+  @keyframes heartbeat-3d {
+    0% { transform: scale(1) rotateY(0deg) rotateX(0deg); }
+    15% { transform: scale(1.15) rotateY(15deg) rotateX(-5deg); }
+    30% { transform: scale(1) rotateY(-5deg) rotateX(5deg); }
+    45% { transform: scale(1.25) rotateY(25deg) rotateX(-10deg); }
+    60% { transform: scale(1) rotateY(0deg) rotateX(0deg); }
+    100% { transform: scale(1) rotateY(0deg) rotateX(0deg); }
+  }
+
+  @keyframes heartbeat-3d-hover {
+    0% { transform: scale(1.2) rotateY(0deg); }
+    50% { transform: scale(1.4) rotateY(180deg); }
+    100% { transform: scale(1.2) rotateY(360deg); }
+  }
 }

@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { HeartHandshake, Settings, History, LayoutDashboard, PlusCircle, Building2, Users, Droplets } from 'lucide-react';
+import { Settings, History, LayoutDashboard, PlusCircle, Building2, Users, Droplets, Info } from 'lucide-react';
 import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
@@ -39,6 +39,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { label: 'Certified Banks', icon: Building2, href: '/banks' },
     { label: 'Impact History', icon: History, href: '/history' },
     { label: 'App Settings', icon: Settings, href: '/settings' },
+    { label: 'About LifeLine', icon: Info, href: '/about' },
   ];
 
   const bankMenuItems = [
@@ -53,9 +54,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarContent className="p-2">
           <SidebarHeader>
             <div className="flex items-center gap-2 py-4 px-2">
-              <Link href={isBankAdminRole ? "/bank/dashboard" : "/home"} className="flex items-center gap-2">
-                <HeartHandshake className="size-8 text-primary" />
-                <span className="font-headline text-2xl font-bold tracking-tight">LifeLine</span>
+              <Link href={isBankAdminRole ? "/bank/dashboard" : "/home"} className="flex items-center gap-2 group relative perspective-[1000px]">
+                <div className="text-[2.5rem] leading-none interactive-3d-logo select-none drop-shadow-xl" role="img" aria-label="Anatomical Human Heart">🫀</div>
+                <span className="font-headline text-2xl font-black tracking-tight group-hover:text-primary transition-colors duration-300">LifeLine</span>
               </Link>
             </div>
           </SidebarHeader>
@@ -67,10 +68,25 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenu>
                   {bankMenuItems.map((item) => (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild tooltip={item.label} isActive={pathname === item.href}>
-                        <Link href={item.href} className="flex items-center gap-3">
-                          <item.icon className={pathname === item.href ? "text-primary" : ""} />
-                          <span className="font-medium">{item.label}</span>
+                      <SidebarMenuButton asChild tooltip={item.label} isActive={pathname === item.href} className="h-12 mb-1 group">
+                        <Link href={item.href} className="flex items-center gap-3 w-full">
+                          <div className={`p-2 rounded-xl transition-all duration-500 flex-shrink-0 ${
+                            pathname === item.href 
+                              ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110 rotate-3" 
+                              : "bg-muted/50 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-110 group-hover:-rotate-6"
+                          }`}>
+                            <item.icon className="size-4" />
+                          </div>
+                          <span className={`font-medium transition-all duration-300 ${
+                            pathname === item.href 
+                              ? "text-primary font-bold translate-x-1" 
+                              : "group-hover:translate-x-2 group-hover:text-foreground"
+                          }`}>
+                            {item.label}
+                          </span>
+                          {pathname === item.href && (
+                            <div className="ml-auto w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(220,38,38,0.8)]" />
+                          )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -85,10 +101,25 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenu>
                   {userMenuItems.map((item) => (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild tooltip={item.label} isActive={pathname === item.href}>
-                        <Link href={item.href} className="flex items-center gap-3">
-                          <item.icon className={pathname === item.href ? "text-primary" : ""} />
-                          <span className="font-medium">{item.label}</span>
+                      <SidebarMenuButton asChild tooltip={item.label} isActive={pathname === item.href} className="h-12 mb-1 group">
+                        <Link href={item.href} className="flex items-center gap-3 w-full">
+                          <div className={`p-2 rounded-xl transition-all duration-500 flex-shrink-0 ${
+                            pathname === item.href 
+                              ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110 rotate-3" 
+                              : "bg-muted/50 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-110 group-hover:-rotate-6"
+                          }`}>
+                            <item.icon className="size-4" />
+                          </div>
+                          <span className={`font-medium transition-all duration-300 ${
+                            pathname === item.href 
+                              ? "text-primary font-bold translate-x-1" 
+                              : "group-hover:translate-x-2 group-hover:text-foreground"
+                          }`}>
+                            {item.label}
+                          </span>
+                          {pathname === item.href && (
+                            <div className="ml-auto w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(220,38,38,0.8)]" />
+                          )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
